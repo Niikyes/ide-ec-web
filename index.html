@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>IDE-EC | Índice de Digitalización Ecuador</title>
+
+  <!-- Tipografía -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <!-- KaTeX (fórmulas bonitas) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/contrib/auto-render.min.js"></script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+  :root{
+    --bg:#f8fafc;
+    --card:#ffffff;
+    --txt:#1e293b;
+    --muted:#64748b;
+    --accent:#2563eb;
+    --border:#e2e8f0;
+  }
+
+  *{ box-sizing:border-box; }
+
+  body{
+    margin:0;
+    font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, Arial;
+    background:var(--bg);
+    color:var(--txt);
+  }
+
+  .wrap{
+    max-width:1100px;
+    margin:0 auto;
+    padding:30px 20px 60px;
+  }
+
+  .hero{
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:space-between;
+    gap:20px;
+    padding:25px;
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:12px;
+  }
+
+  .title{
+    font-size:28px;
+    margin-bottom:10px;
+  }
+
+  .subtitle{
+    color:var(--muted);
+    line-height:1.5;
+  }
+
+  .pill{
+    display:inline-block;
+    padding:6px 12px;
+    border-radius:20px;
+    border:1px solid var(--border);
+    background:#f1f5f9;
+    font-size:13px;
+    margin-right:6px;
+    color:var(--muted);
+  }
+
+  .grid{
+    display:grid;
+    gap:16px;
+    margin-top:20px;
+    grid-template-columns:repeat(12,1fr);
+  }
+
+  .card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:18px;
+  }
+
+  .card h2{
+    margin-top:0;
+    font-size:17px;
+  }
+
+  .kpi{
+    font-size:32px;
+    font-weight:700;
+    color:var(--accent);
+  }
+
+  .muted{
+    color:var(--muted);
+  }
+
+  .btn{
+    padding:8px 14px;
+    border-radius:8px;
+    border:1px solid var(--border);
+    background:white;
+    cursor:pointer;
+    font-weight:600;
+  }
+
+  .btn:hover{
+    background:#f1f5f9;
+  }
+
+  input[type="range"]{
+    width:100%;
+  }
+
+  .table{
+    width:100%;
+    border-collapse:collapse;
+  }
+
+  .table th, .table td{
+    border-bottom:1px solid var(--border);
+    padding:10px;
+    text-align:left;
+  }
+
+  .table th{
+    background:#f8fafc;
+    font-size:13px;
+  }
+
+  .badge{
+    background:#e2e8f0;
+    padding:4px 8px;
+    border-radius:6px;
+    font-size:12px;
+  }
+
+  .col-4{ grid-column:span 4; }
+  .col-5{ grid-column:span 5; }
+  .col-7{ grid-column:span 7; }
+  .col-12{ grid-column:span 12; }
+
+  @media(max-width:900px){
+    .col-4,.col-5,.col-7{
+      grid-column:span 12;
+    }
+  }
+</style>
+</head>
+
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <div>
+        <h1 class="title">IDE-EC — Índice de Digitalización Ecuador (2020–2025)</h1>
+        <p class="subtitle">
+          Plataforma de evidencia: fórmulas, fuentes y resultados del índice (GOV, ACC, ECO, PAY).
+          Hecho para defensa: claro, navegable e interactivo.
+        </p>
+        <div style="margin-top:12px" class="row">
+          <span class="pill">📌 Datos oficiales: BCE • INEC • Superbancos • ONU</span>
+          <span class="pill">🧮 Fórmulas visibles</span>
+          <span class="pill">📊 Resultados por año</span>
+        </div>
+      </div>
+
+      <div class="card" style="min-width:260px">
+        <h2>Selecciona año</h2>
+        <div class="row">
+          <select id="yearSelect" class="btn" style="min-width:180px"></select>
+          <button class="btn" id="resetWeights">Reset pesos</button>
+        </div>
+        <p class="muted small" style="margin:10px 0 0">
+          Puedes ajustar pesos para mostrar sensibilidad (sin cambiar la metodología base).
+        </p>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="card col-4">
+        <h2>IDE-EC (resultado)</h2>
+        <div class="kpi" id="kpiIde">—</div>
+        <div class="muted small" id="kpiIdeNote">—</div>
+      </div>
+
+      <div class="card col-4">
+        <h2>Dimensiones</h2>
+        <div class="row small muted" style="justify-content:space-between">
+          <span>GOV</span><span id="kpiGov">—</span>
+        </div>
+        <div class="row small muted" style="justify-content:space-between">
+          <span>ACC</span><span id="kpiAcc">—</span>
+        </div>
+        <div class="row small muted" style="justify-content:space-between">
+          <span>ECO</span><span id="kpiEco">—</span>
+        </div>
+        <div class="row small muted" style="justify-content:space-between">
+          <span>PAY</span><span id="kpiPay">—</span>
+        </div>
+      </div>
+
+      <div class="card col-4">
+        <h2>Pesos (editables)</h2>
+
+        <div class="row small" style="justify-content:space-between">
+          <span>GOV</span><span id="wGovLbl">0.30</span>
+        </div>
+        <input id="wGov" type="range" min="0" max="0.6" step="0.01" value="0.30" />
+
+        <div class="row small" style="justify-content:space-between; margin-top:8px">
+          <span>ACC</span><span id="wAccLbl">0.20</span>
+        </div>
+        <input id="wAcc" type="range" min="0" max="0.6" step="0.01" value="0.20" />
+
+        <div class="row small" style="justify-content:space-between; margin-top:8px">
+          <span>ECO</span><span id="wEcoLbl">0.25</span>
+        </div>
+        <input id="wEco" type="range" min="0" max="0.6" step="0.01" value="0.25" />
+
+        <div class="row small" style="justify-content:space-between; margin-top:8px">
+          <span>PAY</span><span id="wPayLbl">0.25</span>
+        </div>
+        <input id="wPay" type="range" min="0" max="0.6" step="0.01" value="0.25" />
+
+        <p class="muted small" style="margin:10px 0 0">
+          Suma ideal = 1.00. Si no suma 1, normalizamos automáticamente para el cálculo visual.
+        </p>
+      </div>
+
+      <div class="card col-7">
+        <h2>Serie temporal (IDE-EC)</h2>
+        <canvas id="chartIde" height="120"></canvas>
+      </div>
+
+      <div class="card col-5">
+        <h2>Fórmulas (metodología)</h2>
+        <div class="small muted" id="formulas">
+          <div>IDE-EC: <span class="badge">ponderado</span></div>
+          <div style="margin-top:10px">
+            $$IDE = w_{GOV}\cdot GOV + w_{ACC}\cdot ACC + w_{ECO}\cdot ECO + w_{PAY}\cdot PAY$$
+          </div>
+          <div style="margin-top:8px">
+            $$ACC=\frac{IH+UI+CA+SP+(1-AI)}{5}$$
+          </div>
+          <div style="margin-top:8px">
+            $$GD=\frac{SPI+CCC+SCI}{PIB}\quad;\quad GD_{norm}=\frac{GD}{2}$$
+          </div>
+          <div style="margin-top:8px">
+            $$CS=\frac{POS}{POS+Retiros}\quad;\quad PAY=\frac{GD_{norm}+CS}{2}$$
+          </div>
+        </div>
+      </div>
+
+      <div class="card col-12">
+        <h2>Evidencias y fuentes (sube tus archivos)</h2>
+        <p class="muted small">
+          Puedes subir PDFs/imagenes (capturas, tablas, anexos). Se quedarán en el navegador de forma local.
+          Para publicación final, lo ideal es guardar los archivos en <code>assets/</code> y enlazarlos aquí.
+        </p>
+        <div class="row">
+          <input id="fileInput" type="file" multiple />
+          <button class="btn" id="clearFiles">Limpiar lista</button>
+        </div>
+        <div id="fileList" class="small" style="margin-top:12px"></div>
+      </div>
+
+      <div class="card col-12">
+        <h2>Tabla de resultados</h2>
+        <table class="table" id="resultsTable"></table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // ====== DATOS DE EJEMPLO (reemplazamos por tus datos reales) ======
+    // Estructura: por año, ya con valores normalizados 0..1 (o 0..100 si prefieres).
+    // Aquí pongo PAY 2023 = 0.392 como en tu archivo.
+    const data = [
+      { year: 2020, GOV: 0.45, ACC: 0.40, ECO: 0.18, PAY: 0.3281 },
+      { year: 2021, GOV: 0.46, ACC: 0.41, ECO: 0.19, PAY: 0.3400 },
+      { year: 2022, GOV: 0.47, ACC: 0.43, ECO: 0.20, PAY: 0.3600 },
+      { year: 2023, GOV: 0.48, ACC: 0.45, ECO: 0.215, PAY: 0.3920 },
+      { year: 2024, GOV: 0.49, ACC: 0.47, ECO: 0.225, PAY: 0.3960 },
+      { year: 2025, GOV: 0.50, ACC: 0.49, ECO: 0.238, PAY: 0.4050 },
+    ];
+
+    // ====== UI ======
+    const $ = (id) => document.getElementById(id);
+
+    const yearSelect = $("yearSelect");
+
+    const sliders = {
+      GOV: $("wGov"), ACC: $("wAcc"), ECO: $("wEco"), PAY: $("wPay")
+    };
+    const labels = {
+      GOV: $("wGovLbl"), ACC: $("wAccLbl"), ECO: $("wEcoLbl"), PAY: $("wPayLbl")
+    };
+
+    function getWeightsNormalized() {
+      const w = {
+        GOV: parseFloat(sliders.GOV.value),
+        ACC: parseFloat(sliders.ACC.value),
+        ECO: parseFloat(sliders.ECO.value),
+        PAY: parseFloat(sliders.PAY.value),
+      };
+      const sum = w.GOV + w.ACC + w.ECO + w.PAY;
+      if (sum === 0) return { GOV: 0.25, ACC: 0.25, ECO: 0.25, PAY: 0.25 };
+      return { GOV: w.GOV/sum, ACC: w.ACC/sum, ECO: w.ECO/sum, PAY: w.PAY/sum };
+    }
+
+    function calcIDE(row) {
+      const w = getWeightsNormalized();
+      return w.GOV*row.GOV + w.ACC*row.ACC + w.ECO*row.ECO + w.PAY*row.PAY;
+    }
+
+    function fmt(x) { return (Math.round(x*1000)/1000).toFixed(3); }
+    function pct(x) { return (Math.round(x*10000)/100).toFixed(2) + "%"; }
+
+    // ====== Chart ======
+    let chart;
+    function renderChart() {
+      const ctx = $("chartIde");
+      const labelsYears = data.map(d => d.year);
+      const ideSeries = data.map(d => calcIDE(d));
+
+      if (chart) chart.destroy();
+      chart = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: labelsYears,
+          datasets: [{
+            label: "IDE-EC",
+            data: ideSeries,
+            tension: 0.25
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { labels: { color: "#e6e9f2" } }
+          },
+          scales: {
+            x: { ticks: { color: "#98a2b3" }, grid: { color: "rgba(255,255,255,.08)" } },
+            y: { ticks: { color: "#98a2b3" }, grid: { color: "rgba(255,255,255,.08)" } }
+          }
+        }
+      });
+    }
+
+    function renderKPIs(selectedYear) {
+      const row = data.find(d => d.year === selectedYear) || data[0];
+      const ide = calcIDE(row);
+
+      $("kpiIde").textContent = fmt(ide);
+      $("kpiIdeNote").textContent = "Escala 0 a 1 (1 = mayor digitalización).";
+      $("kpiGov").textContent = fmt(row.GOV);
+      $("kpiAcc").textContent = fmt(row.ACC);
+      $("kpiEco").textContent = fmt(row.ECO);
+      $("kpiPay").textContent = fmt(row.PAY);
+    }
+
+    function renderTable() {
+      const table = $("resultsTable");
+      const w = getWeightsNormalized();
+      const header = `
+        <tr>
+          <th>Año</th><th>GOV</th><th>ACC</th><th>ECO</th><th>PAY</th><th>IDE-EC</th>
+          <th class="muted">Pesos (norm)</th>
+        </tr>
+      `;
+      const rows = data.map(d => {
+        const ide = calcIDE(d);
+        return `
+          <tr>
+            <td><span class="badge ok">${d.year}</span></td>
+            <td>${fmt(d.GOV)}</td>
+            <td>${fmt(d.ACC)}</td>
+            <td>${fmt(d.ECO)}</td>
+            <td>${fmt(d.PAY)}</td>
+            <td><b>${fmt(ide)}</b></td>
+            <td class="muted small">G:${fmt(w.GOV)} A:${fmt(w.ACC)} E:${fmt(w.ECO)} P:${fmt(w.PAY)}</td>
+          </tr>
+        `;
+      }).join("");
+      table.innerHTML = header + rows;
+    }
+
+    function syncWeightLabels() {
+      labels.GOV.textContent = sliders.GOV.value;
+      labels.ACC.textContent = sliders.ACC.value;
+      labels.ECO.textContent = sliders.ECO.value;
+      labels.PAY.textContent = sliders.PAY.value;
+    }
+
+    function fillYearSelect() {
+      yearSelect.innerHTML = data.map(d => `<option value="${d.year}">${d.year}</option>`).join("");
+      yearSelect.value = data[data.length-1].year; // último año por defecto
+    }
+
+    // ====== Evidencias (subida local) ======
+    const fileInput = $("fileInput");
+    const fileList = $("fileList");
+    let localFiles = [];
+
+    function renderFiles() {
+      if (localFiles.length === 0) {
+        fileList.innerHTML = `<div class="muted small">No hay archivos cargados.</div>`;
+        return;
+      }
+      fileList.innerHTML = localFiles.map((f, i) => `
+        <div class="row" style="justify-content:space-between; border-bottom:1px solid var(--border); padding:8px 0">
+          <div>
+            <b>${f.name}</b> <span class="muted small">(${Math.round(f.size/1024)} KB)</span>
+          </div>
+          <button class="btn small" onclick="removeFile(${i})">Quitar</button>
+        </div>
+      `).join("");
+    }
+
+    window.removeFile = (i) => { localFiles.splice(i,1); renderFiles(); };
+
+    fileInput.addEventListener("change", (e) => {
+      localFiles = [...localFiles, ...Array.from(e.target.files)];
+      renderFiles();
+      fileInput.value = "";
+    });
+
+    $("clearFiles").addEventListener("click", () => {
+      localFiles = [];
+      renderFiles();
+    });
+
+    // ====== Eventos ======
+    yearSelect.addEventListener("change", () => {
+      renderKPIs(parseInt(yearSelect.value, 10));
+    });
+
+    Object.values(sliders).forEach(sl => {
+      sl.addEventListener("input", () => {
+        syncWeightLabels();
+        renderKPIs(parseInt(yearSelect.value, 10));
+        renderChart();
+        renderTable();
+      });
+    });
+
+    $("resetWeights").addEventListener("click", () => {
+      sliders.GOV.value = 0.30;
+      sliders.ACC.value = 0.20;
+      sliders.ECO.value = 0.25;
+      sliders.PAY.value = 0.25;
+      syncWeightLabels();
+      renderKPIs(parseInt(yearSelect.value, 10));
+      renderChart();
+      renderTable();
+    });
+
+    // ====== Init ======
+    fillYearSelect();
+    syncWeightLabels();
+    renderKPIs(parseInt(yearSelect.value, 10));
+    renderChart();
+    renderTable();
+    renderFiles();
+
+    // Render KaTeX
+    document.addEventListener("DOMContentLoaded", () => {
+      renderMathInElement(document.body, {
+        delimiters: [
+          {left: "$$", right: "$$", display: true},
+          {left: "$", right: "$", display: false}
+        ]
+      });
+    });
+  </script>
+</body>
+</html>
